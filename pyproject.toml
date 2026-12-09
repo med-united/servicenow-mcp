@@ -1,0 +1,33 @@
+[project]
+name = "servicenow-mcp"
+version = "0.1.0"
+description = "MCP server for reading and modifying ServiceNow records (change requests, incidents, ...) with SSO browser-session login"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "service health erx GmbH" }]
+dependencies = [
+    "mcp[cli]>=1.0.0,<2",
+    "httpx>=0.27.0",
+    "python-dotenv>=1.0.0",
+    "playwright>=1.45.0",
+]
+
+[project.scripts]
+servicenow-mcp = "servicenow_mcp.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/servicenow_mcp"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
