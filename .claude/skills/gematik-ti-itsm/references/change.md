@@ -103,6 +103,12 @@ Hinweise:
 Die Table API erzwingt diese Felder **nicht** – deshalb diese Liste abarbeiten und am Ende gegen den
 gelesenen Datensatz prüfen. Ein Feld gilt nur als erfüllt, wenn es inhaltlich aussagekräftig ist.
 
+Pflichtfelder laut Formular (Normal Change im Status „Neu", ausgelesen am 10.12.2026): Angefordert von
+(`requested_by`), Kategorie, Unterkategorie, Auswirkung, Dringlichkeit, Risiko, Betriebsumgebung,
+Kurzbeschreibung, Beschreibung, Auswirkung bei Nicht-Implementierung, Beschreibung der Auswirkung, der
+Dringlichkeit und des Risikos, Implementierungsplan, Rollback-Plan, Testplan, Geplantes Start- und
+Enddatum. Dazu kommt mindestens ein betroffenes TI-CI.
+
 ### Kopf und Klassifizierung
 
 | Formularfeld | API-Feld | Hinweis |
@@ -113,7 +119,7 @@ gelesenen Datensatz prüfen. Ein Feld gilt nur als erfüllt, wenn es inhaltlich 
 | Zugewiesen an | `assigned_to` | Mitglied der Zuweisungsgruppe |
 | Kategorie (Änderungsgrund) | `category` | `Deployment` (inhaltliche/funktionale Änderung, die Versionsnummer und/oder Patchlevel ändert), `Product/service change` (kleinere Änderung, z. B. Konfiguration), `Incident/problem solution` (Korrekturmaßnahme; Incident/Problem **muss** verknüpft sein), `Maintenance` (Wartung, z. B. Sicherheitsupdates an Infrastruktur). Der Leitfaden nennt zusätzlich „Servicerequest" (abgestimmte, genehmigungspflichtige Service Requests) – Rohwert per `describe_table` prüfen. Die korrekte Wahl ist maßgeblich |
 | Betriebsumgebung | `u_environment` | `RU`, `TU`, `PU`, `parent` – **vor** der Unterkategorie setzen, die Unterkategorie-Liste hängt davon ab |
-| Unterkategorie | `u_subcategory` | „mit geplantem Ausfall" nur, wenn aus **Anwendersicht** eine Downtime des Dienstes entsteht. Werte: `Produktive CIs mit geplantem Ausfall`, `Produktive CIs ohne geplanten Ausfall`, `Erweiterung`, `Korrektur/Fehlerbehebung` |
+| **Unterkategorie** | `u_subcategory` | **Die erlaubten Werte hängen von der Betriebsumgebung ab** (im Formular geprüft am 10.12.2026): bei `parent` nur `Erweiterung` und `Korrektur/Fehlerbehebung`; bei `PU` und `RU` (TU nicht geprüft, vermutlich gleich) nur `Produktive CIs mit geplantem Ausfall` und `Produktive CIs ohne geplanten Ausfall`. Die Table API nimmt auch einen unpassenden Wert an – das Formular zeigt das Pflichtfeld dann **leer**, und der Change wird abgelehnt. `describe_table` listet alle vier Werte ohne diese Abhängigkeit. „mit geplantem Ausfall" nur, wenn aus **Anwendersicht** eine Downtime des Dienstes entsteht. Alle Werte: `Produktive CIs mit geplantem Ausfall`, `Produktive CIs ohne geplanten Ausfall`, `Erweiterung`, `Korrektur/Fehlerbehebung` |
 | Betroffene TI-CIs | Parent: Liste „Betroffene Produkttypen" / `business_service`; Child oder Einzel-Change: `cmdb_ci` (Produktinstanz) | `u_affected_cis` ist nur die schreibgeschützte Anzeige. Ohne TI-CI kann der Change nicht prozessiert werden. |
 | Neue Produktversion / Neues Patchlevel | Spalten der zugehörigen Listen | im Formular per Doppelklick; ob das per Table API geht, vorher prüfen (siehe Abschnitt 6) |
 | Auswirkung | `impact` | `1` Hoch, `2` Mittel, `3` Niedrig – Einfluss auf Dienst und Nutzende |
@@ -281,6 +287,8 @@ Beobachtet (12/2026): Ein abgelehnter Change steht mit `approval=rejected` wiede
 1. Wortlaut der Ablehnung beschaffen (Benachrichtigungsmail an Antragsteller/Zuweisungsgruppe, Notizen
    im Ticket). Liefert die API die Notizen nicht, den Nutzer fragen.
 2. Datensatz und alle Children lesen und **Feld für Feld** gegen Abschnitt 3 prüfen. Typische Lücken:
+   - `u_subcategory` passt nicht zur Betriebsumgebung und erscheint im Formular deshalb leer (so
+     geschehen bei einem per API angelegten Parent mit „Produktive CIs ohne geplanten Ausfall")
    - `risk` leer (per API angelegte Changes haben oft kein Risiko)
    - `start_date` / `end_date` leer, vor allem im Parent
    - Vorlaufzeit von 24 Stunden zur Hauptzeit (3 Arbeitstage) unterschritten, Fenster in einem
@@ -309,6 +317,13 @@ Beobachtet (12/2026): Ein abgelehnter Change steht mit `approval=rejected` wiede
   und anschließend per `get_record` kontrollieren, dass `u_affected_cis` gefüllt ist.
 - Child Changes möglichst über die UI-Aktion „Child Change erstellen" anlegen lassen; per API angelegte
   Children brauchen `parent` und alle übernommenen Felder ausdrücklich.
+- **Vor dem Senden im Formular gegenprüfen.** Nur das Formular kennt abhängige Auswahllisten und
+  Pflichtfeldregeln. Den Change im Browser öffnen (`/change_request.do?sys_id=…`) und prüfen, dass kein
+  Pflichtfeld leer ist – per Skript z. B. über `g_form.isMandatory(feld)` und `g_form.getValue(feld)` –
+  und dass in der zugehörigen Liste der Produkttypen die „Neue Produktversion" steht. Ein Wert, den die
+  API zurückliefert, kann im Formular trotzdem leer sein.
+- Gesendet wird mit der UI-Aktion **„Genehmigung anfordern"** (Formkopfzeile). Danach steht der Change
+  in `state=-4` (Bewerten) mit `approval=requested`.
 - Das „Senden" zur Bewertung ist eine UI-Aktion mit Pflichtfeldprüfung. Ein direkter Statuswechsel per
   API umgeht diese Prüfung – deshalb die Checkliste vorher vollständig erfüllen und den Statuswechsel
   nur auf ausdrücklichen Auftrag ausführen.

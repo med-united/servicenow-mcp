@@ -38,6 +38,9 @@ Formular-Label **und** den technischen Feldnamen der Table API.
    `mandatory`; die roten Sternchen im Formular entstehen durch UI-Regeln, die die Table API nicht
    durchsetzt. Ein per API angelegter Datensatz kann deshalb formal lückenhaft sein und wird dann von der
    gematik abgelehnt. Maßgeblich sind die Checklisten in den Referenzen, nicht das, was die API annimmt.
+   Auswahllisten können außerdem von anderen Feldern abhängen (z. B. Unterkategorie von der
+   Betriebsumgebung): Die API speichert auch unpassende Werte, das Formular zeigt das Feld dann leer.
+   Vor dem Einreichen deshalb den Datensatz im Browser-Formular gegenprüfen.
 3. **Nach jedem Schreiben verifizieren.** `update_record` meldet per ACL/Business Rule ignorierte Felder
    unter `not_applied`. Danach den Datensatz erneut lesen und die Checkliste gegen die tatsächlichen
    Werte abhaken. Leere Pflichtangaben dem Nutzer benennen, nicht stillschweigend übergehen.
