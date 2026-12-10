@@ -3,3 +3,5 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+gematik-docs/
+.claude/skills/*/config.local.md
